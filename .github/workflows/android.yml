@@ -1,0 +1,50 @@
+
+name: Build JahanAlan APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
+
+      - name: Extract Project
+        run: |
+          mkdir project
+          unzip -q JahanAlan.zip -d project
+          ROOT=$(find project -name settings.gradle -type f -print -quit)
+          if [ -z "$ROOT" ]; then
+            echo "settings.gradle not found"
+            exit 1
+          fi
+          cd "$(dirname "$ROOT")"
+          echo "PROJECT_DIR=$PWD" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: JahanAlan-APK
+          path: project/**/build/outputs/apk/debug/*.apk
